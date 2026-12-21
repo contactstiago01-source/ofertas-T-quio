@@ -1,0 +1,57 @@
+name: Preparar pacote Discloud
+
+on:
+  push:
+    branches:
+      - desenvolvimento-ofertas-T-quio
+    paths:
+      - "backend/**"
+      - "prisma/**"
+      - "discloud.config"
+      - "index.js"
+      - ".github/workflows/discloud-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências da API
+        working-directory: backend
+        run: npm install
+
+      - name: Gerar cliente Prisma
+        working-directory: backend
+        run: npx prisma generate --schema ../prisma/schema.prisma
+
+      - name: Compilar API
+        working-directory: backend
+        run: npm run build
+
+      - name: Montar pacote com os arquivos na raiz correta
+        run: |
+          mkdir -p discloud-upload
+          cp discloud.config index.js discloud-upload/
+          cp -R backend prisma discloud-upload/
+          rm -rf discloud-upload/backend/node_modules
+          cd discloud-upload
+          zip -r ../ofertas-toquio-discloud.zip .
+
+      - name: Disponibilizar ZIP para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ofertas-toquio-discloud
+          path: ofertas-toquio-discloud.zip
+          if-no-files-found: error
+          retention-days: 7
