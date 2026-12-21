@@ -1,87 +1,38 @@
-import { useMemo, useState } from "react";
-import {
-  Activity, BadgeCheck, Bot, Boxes, ChartNoAxesCombined, ClipboardCheck,
-  CreditCard, Database, FileText, Globe2, LayoutDashboard, PackageSearch,
-  Search, Send, Settings, ShieldCheck, ShoppingBag, Sparkles, Users
-} from "lucide-react";
-
-const sections = [
-  { label: "Visão geral", icon: LayoutDashboard, group: "Operação" },
-  { label: "Produtos descobertos", icon: PackageSearch, group: "Operação" },
-  { label: "Em análise", icon: Search, group: "Operação" },
-  { label: "Aprovados", icon: BadgeCheck, group: "Operação" },
-  { label: "Rejeitados / Arquivados", icon: Boxes, group: "Operação" },
-  { label: "Campanhas", icon: Sparkles, group: "Marketing" },
-  { label: "Central de aprovações", icon: ClipboardCheck, group: "Marketing" },
-  { label: "Canais sociais", icon: Send, group: "Marketing" },
-  { label: "Plataformas afiliadas", icon: ShoppingBag, group: "Conexões" },
-  { label: "Integrações / APIs", icon: Database, group: "Conexões" },
-  { label: "Vendas e comissões", icon: CreditCard, group: "Resultados" },
-  { label: "Relatórios", icon: ChartNoAxesCombined, group: "Resultados" },
-  { label: "Atividades", icon: Activity, group: "Administração" },
-  { label: "Configurações", icon: Settings, group: "Administração" }
-] as const;
-
-const descriptions: Record<string, string> = {
-  "Produtos descobertos": "Oportunidades importadas ou cadastradas aguardando triagem.",
-  "Em análise": "Avalie preço, comissão, reputação, concorrência e potencial comercial.",
-  "Aprovados": "Produtos liberados pelo administrador para preparação de campanhas.",
-  "Rejeitados / Arquivados": "Itens recusados ou retirados da operação, com histórico preservado.",
-  "Campanhas": "Crie rascunhos, organize criativos e prepare conteúdos por canal.",
-  "Central de aprovações": "Revise cada campanha. A autorização humana é obrigatória.",
-  "Canais sociais": "Instagram, TikTok e Facebook — publicação automática desativada.",
-  "Plataformas afiliadas": "Catálogo de provedores previstos para integração oficial.",
-  "Integrações / APIs": "Gerencie credenciais no backend. Nenhuma chave é solicitada nesta prévia pública.",
-  "Vendas e comissões": "Registre dados manuais ou importe relatórios oficiais, sem estimar resultados.",
-  "Relatórios": "Indicadores serão exibidos somente quando houver dados verificáveis.",
-  "Atividades": "Trilha de auditoria das ações administrativas.",
-  "Configurações": "Preferências e parâmetros gerais da plataforma."
-};
-
-const providers = [
-  ["Amazon Afiliados", "Programa de afiliados", "Pendente de integração"],
-  ["Shopee Afiliados", "Programa de afiliados", "Pendente de integração"],
-  ["Mercado Livre", "Programa de afiliados", "Pendente de integração"],
-  ["AliExpress", "Programa de afiliados", "Pendente de integração"],
-  ["Instagram", "Rede social", "Pendente de integração"],
-  ["TikTok", "Rede social", "Pendente de integração"],
-  ["Facebook", "Rede social", "Pendente de integração"]
-];
-
-function EmptyState({ title, detail }: { title: string; detail: string }) {
-  return <div className="empty"><ClipboardCheck size={30}/><b>{title}</b><span>{detail}</span></div>;
-}
-
-export default function App() {
-  const [active, setActive] = useState("Visão geral");
-  const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const groups = useMemo(() => [...new Set(sections.map(item => item.group))], []);
-  const current = sections.find(item => item.label === active) ?? sections[0];
-  const Icon = current.icon;
-
-  return <div className="shell">
-    <aside className={mobileOpen ? "sidebar mobile-open" : "sidebar"}>
-      <div className="brand"><img src="/ofertas-T-quio/logo-ofertas-toquio.svg" alt="Ofertas Tóquio"/><div><b>OFERTAS TÓQUIO</b><small>INTELLIGENCE CENTER</small></div></div>
-      <div className="workspace"><span className="dot"/> AMBIENTE DE CONFERÊNCIA</div>
-      <nav>{groups.map(group => <div className="nav-group" key={group}><small>{group}</small>{sections.filter(item => item.group === group).map(item => { const ItemIcon = item.icon; return <button key={item.label} className={active===item.label?"nav active":"nav"} onClick={()=>{setActive(item.label);setMobileOpen(false)}}><ItemIcon size={17}/><span>{item.label}</span></button>})}</div>)}</nav>
-      <div className="side-bottom"><ShieldCheck size={17}/> Operação supervisionada <span className="online">●</span></div>
-    </aside>
-    <main className="main">
-      <header><button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Abrir menu">☰</button><div><small>OFERTAS TÓQUIO / PRÉVIA ADMINISTRATIVA</small><h1>{active}</h1></div><div className="admin"><span className="avatar">OT</span><div><b>Ambiente de conferência</b><small>Sem conexão com dados reais</small></div></div></header>
-      <div className="preview-notice"><ShieldCheck size={16}/> PRÉVIA PÚBLICA — interface para avaliação. Não insira senhas, tokens ou dados pessoais.</div>
-      {active === "Visão geral" ? <>
-        <section className="welcome"><div><span className="eyebrow">CENTRAL DE INTELIGÊNCIA COMERCIAL</span><h2>Encontre oportunidades.<br/><em>Transforme tendências em vendas.</em></h2><p>Pesquise, avalie e gerencie ofertas de afiliados em um único lugar.</p></div><img src="/ofertas-T-quio/logo-ofertas-toquio.svg" alt=""/></section>
-        <div className="section-title"><div><h3>Visão da operação</h3><p>Os indicadores serão alimentados após a conexão segura do backend.</p></div><span className="status">● PUBLICAÇÃO AUTOMÁTICA DESATIVADA</span></div>
-        <section className="stats">{[["Produtos descobertos","—"],["Em análise","—"],["Campanhas aguardando aprovação","—"],["Comissões confirmadas","—"]].map(([label,value])=><article className="stat" key={label}><small>{label}</small><strong>{value}</strong><span>Sem dados conectados</span></article>)}</section>
-        <section className="lower"><article className="panel"><div className="panel-head"><div><h3>Fila de aprovação</h3><p>O administrador autoriza cada campanha.</p></div><BadgeCheck/></div><EmptyState title="Nenhuma campanha carregada" detail="A fila será exibida quando o backend estiver protegido e conectado."/></article><article className="panel"><div className="panel-head"><div><h3>Pesquisa de produtos</h3><p>Prepare um termo para a próxima análise.</p></div><Search/></div><form onSubmit={e=>{e.preventDefault();setActive("Produtos descobertos")}}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ex.: organizadores, fones, utensílios..." aria-label="Termo de pesquisa"/><button className="primary" type="submit">Ir para produtos</button></form><div className="hint"><ShoppingBag size={16}/> Nenhum produto será divulgado sem aprovação humana.</div></article></section>
-      </> : <section className="content-panel">
-        <div className="content-heading"><span className="content-icon"><Icon size={22}/></span><div><h2>{active}</h2><p>{descriptions[active] ?? "Área administrativa da plataforma."}</p></div></div>
-        {active === "Plataformas afiliadas" || active === "Canais sociais" ? <div className="provider-list">{providers.filter(p=>active==="Plataformas afiliadas"?p[1]==="Programa de afiliados":p[1]==="Rede social").map(p=><div className="provider" key={p[0]}><div><b>{p[0]}</b><small>{p[1]}</small></div><span className="pending">{p[2]}</span></div>)}</div> :
-        active === "Integrações / APIs" ? <><div className="security-callout"><ShieldCheck size={19}/><div><b>Área de credenciais protegida</b><span>O formulário de segredos será habilitado somente após autenticação administrativa e criptografia no servidor. Esta página pública não coleta nem armazena credenciais.</span></div></div><div className="provider-list">{providers.map(p=><div className="provider" key={p[0]}><div><b>{p[0]}</b><small>{p[1]}</small></div><span className="pending">Não configurada</span></div>)}</div></> :
-        <EmptyState title="Módulo preparado para implementação" detail="Nenhum dado fictício é exibido. O módulo será ativado quando sua API, permissões e persistência estiverem implementadas e testadas."/>}
-      </section>}
-      <footer>OFERTAS TÓQUIO © 2026 · CURADORIA DE OFERTAS COM SUPERVISÃO HUMANA</footer>
-    </main>
-  </div>;
+import { useEffect, useState, type FormEvent } from "react";
+import { LayoutDashboard, PackageSearch, Sparkles, ClipboardCheck, Send, ShoppingBag, Database, CreditCard, ChartNoAxesCombined, Activity, Settings, ShieldCheck, LogOut, Plus, RefreshCw, Menu } from "lucide-react";
+type Product={id:string;name:string;category:string;status:string;affiliateUrl?:string|null};
+type Campaign={id:string;title:string;channel:string;copy:string|null;status:string;product:Product};
+type User={email:string;role:string};
+const API=((import.meta as ImportMeta & {env:{VITE_API_URL?:string}}).env.VITE_API_URL||"").replace(/\/$/,"");
+const sections=[["Visão geral",LayoutDashboard],["Produtos",PackageSearch],["Campanhas",Sparkles],["Aprovações",ClipboardCheck],["Canais sociais",Send],["Plataformas afiliadas",ShoppingBag],["Integrações / APIs",Database],["Vendas e comissões",CreditCard],["Relatórios",ChartNoAxesCombined],["Atividades",Activity],["Configurações",Settings]] as const;
+async function api<T>(path:string,options:RequestInit={}):Promise<T>{const r=await fetch(API+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});if(r.status===204)return undefined as T;const d=await r.json().catch(()=>({error:"Resposta inválida"}));if(!r.ok)throw new Error(d.error||"Falha na API");return d as T;}
+function Empty({children}:{children:string}){return <div className="empty"><ClipboardCheck size={26}/><b>{children}</b></div>}
+export default function App(){
+ const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true),[email,setEmail]=useState(""),[password,setPassword]=useState("");
+ const [active,setActive]=useState("Visão geral"),[mobile,setMobile]=useState(false),[products,setProducts]=useState<Product[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]);
+ const [error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[search,setSearch]=useState("");
+ const [pf,setPf]=useState({name:"",category:"",sourceUrl:"",affiliateUrl:"",notes:""}),[cf,setCf]=useState({title:"",channel:"Instagram",copy:"",productId:""});
+ async function load(){const a=await api<{items:Product[]}>("/api/products");const b=await api<{items:Campaign[]}>("/api/campaigns");setProducts(a.items);setCampaigns(b.items);}
+ useEffect(()=>{api<{user:User}>("/api/auth/me").then(async x=>{setUser(x.user);await load();}).catch(()=>{}).finally(()=>setChecking(false));},[]);
+ async function act(fn:()=>Promise<void>){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(e instanceof Error?e.message:"Erro inesperado");}finally{setBusy(false);}}
+ async function login(e:FormEvent){e.preventDefault();await act(async()=>{const r=await api<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})});setUser(r.user);setPassword("");await load();});}
+ async function addProduct(e:FormEvent){e.preventDefault();await act(async()=>{await api("/api/products",{method:"POST",body:JSON.stringify({...pf,sourceUrl:pf.sourceUrl||undefined,affiliateUrl:pf.affiliateUrl||undefined})});setPf({name:"",category:"",sourceUrl:"",affiliateUrl:"",notes:""});await load();setNotice("Produto gravado no banco de dados.");});}
+ async function status(id:string,value:string){await act(async()=>{await api("/api/products/"+id+"/status",{method:"PATCH",body:JSON.stringify({status:value})});await load();setNotice("Status atualizado.");});}
+ async function addCampaign(e:FormEvent){e.preventDefault();await act(async()=>{await api("/api/campaigns",{method:"POST",body:JSON.stringify(cf)});setCf({title:"",channel:"Instagram",copy:"",productId:""});await load();setNotice("Campanha salva como rascunho.");});}
+ async function decision(id:string,value:"APPROVED"|"REJECTED"){await act(async()=>{await api("/api/campaigns/"+id+"/approval",{method:"POST",body:JSON.stringify({decision:value})});await load();setNotice("Decisão registrada. A publicação continua manual.");});}
+ async function logout(){await api("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setProducts([]);setCampaigns([]);}
+ const Icon=sections.find(x=>x[0]===active)?.[1]||LayoutDashboard;
+ const filtered=products.filter(p=>(p.name+" "+p.category).toLowerCase().includes(search.toLowerCase()));
+ if(checking)return <div className="auth-screen"><div className="auth-card">Conectando à API…</div></div>;
+ if(!user)return <div className="auth-screen"><form className="auth-card" onSubmit={login}><div className="auth-brand"><ShieldCheck size={30}/><b>OFERTAS TÓQUIO</b></div><h1>Acesso administrativo</h1><p>Entre com a conta criada no backend.</p>{error&&<div className="alert error">{error}</div>}<label>E-mail<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Senha<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary" disabled={busy}>{busy?"Entrando…":"Entrar no painel"}</button><small>Não existe senha padrão. O administrador deve ser criado no servidor.</small></form></div>;
+ return <div className="shell"><aside className={mobile?"sidebar mobile-open":"sidebar"}><div className="brand"><div className="brand-mark">OT</div><div><b>OFERTAS TÓQUIO</b><small>PAINEL OPERACIONAL</small></div></div><div className="workspace"><span className="dot"/> SISTEMA CONECTADO</div><nav>{sections.map(([label,I])=><button key={label} className={active===label?"nav active":"nav"} onClick={()=>{setActive(label);setMobile(false)}}><I size={17}/><span>{label}</span></button>)}</nav><div className="side-bottom"><ShieldCheck size={17}/> Operação supervisionada</div></aside>
+ <main className="main"><header><button className="mobile-menu" onClick={()=>setMobile(!mobile)}><Menu/></button><div><small>OFERTAS TÓQUIO / OPERAÇÃO</small><h1>{active}</h1></div><div className="admin"><span className="avatar">OT</span><div><b>{user.email}</b><small>{user.role}</small></div><button className="icon-button" onClick={logout} title="Sair"><LogOut size={17}/></button></div></header>
+ <div className="toolbar"><span><span className="dot"/> Backend autenticado</span><button className="secondary" disabled={busy} onClick={()=>act(async()=>{await load();setNotice("Dados atualizados.");})}><RefreshCw size={14}/> Atualizar dados</button></div>
+ {error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}
+ {active==="Visão geral"&&<><section className="welcome"><div><span className="eyebrow">CENTRAL DE INTELIGÊNCIA COMERCIAL</span><h2>Encontre oportunidades.<br/><em>Transforme tendências em vendas.</em></h2><p>Cadastre produtos, prepare campanhas e aprove cada publicação.</p></div><div className="welcome-symbol">OT</div></section><div className="section-title"><div><h3>Visão da operação</h3><p>Indicadores calculados com dados do banco.</p></div><span className="status">● PUBLICAÇÃO AUTOMÁTICA DESATIVADA</span></div><section className="stats">{[["Produtos",products.length],["Em análise",products.filter(p=>p.status==="UNDER_REVIEW").length],["Campanhas",campaigns.length],["Aguardando aprovação",campaigns.filter(c=>c.status==="DRAFT"||c.status==="IN_REVIEW").length]].map(([a,b])=><article className="stat" key={String(a)}><small>{a}</small><strong>{b}</strong><span>Dados reais do backend</span></article>)}</section><section className="lower"><article className="panel"><h3>Campanhas recentes</h3>{campaigns.slice(0,5).map(c=><div className="record" key={c.id}><b>{c.title}</b><small>{c.channel} · {c.status}</small></div>)}{!campaigns.length&&<Empty>Nenhuma campanha cadastrada</Empty>}</article><article className="panel"><h3>Comece por aqui</h3><p>Cadastre um produto e aprove-o para liberar a criação de campanhas.</p><button className="primary" onClick={()=>setActive("Produtos")}>Cadastrar produto</button></article></section></>}
+ {active==="Produtos"&&<section className="content-panel"><div className="content-heading"><PackageSearch/><div><h2>Cadastro de produtos</h2><p>Os dados são persistidos no PostgreSQL pela API.</p></div></div><form className="data-form" onSubmit={addProduct}><label>Nome<input required minLength={2} value={pf.name} onChange={e=>setPf({...pf,name:e.target.value})}/></label><label>Categoria<input required value={pf.category} onChange={e=>setPf({...pf,category:e.target.value})}/></label><label>Link de origem<input type="url" placeholder="https://" value={pf.sourceUrl} onChange={e=>setPf({...pf,sourceUrl:e.target.value})}/></label><label>Link de afiliado<input type="url" placeholder="https://" value={pf.affiliateUrl} onChange={e=>setPf({...pf,affiliateUrl:e.target.value})}/></label><label className="wide">Observações<textarea value={pf.notes} onChange={e=>setPf({...pf,notes:e.target.value})}/></label><button className="primary"><Plus size={16}/> Salvar produto</button></form><div className="list-heading"><h3>Produtos cadastrados ({filtered.length})</h3><input placeholder="Buscar…" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Status</th><th>Alterar</th></tr></thead><tbody>{filtered.map(p=><tr key={p.id}><td><b>{p.name}</b></td><td>{p.category}</td><td><span className="tag">{p.status}</span></td><td><select value={p.status} onChange={e=>status(p.id,e.target.value)}><option value="DISCOVERED">Descoberto</option><option value="UNDER_REVIEW">Em análise</option><option value="APPROVED">Aprovado</option><option value="REJECTED">Rejeitado</option><option value="ARCHIVED">Arquivado</option></select></td></tr>)}</tbody></table>{!filtered.length&&<Empty>Nenhum produto cadastrado</Empty>}</div></section>}
+ {active==="Campanhas"&&<section className="content-panel"><div className="content-heading"><Sparkles/><div><h2>Campanhas</h2><p>Crie rascunhos vinculados a produtos aprovados.</p></div></div><form className="data-form" onSubmit={addCampaign}><label>Título<input required minLength={3} value={cf.title} onChange={e=>setCf({...cf,title:e.target.value})}/></label><label>Canal<select value={cf.channel} onChange={e=>setCf({...cf,channel:e.target.value})}><option>Instagram</option><option>TikTok</option><option>Facebook</option></select></label><label>Produto aprovado<select required value={cf.productId} onChange={e=>setCf({...cf,productId:e.target.value})}><option value="">Selecione</option>{products.filter(p=>p.status==="APPROVED").map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label className="wide">Texto da campanha<textarea required minLength={5} rows={5} value={cf.copy} onChange={e=>setCf({...cf,copy:e.target.value})}/></label><button className="primary" disabled={!products.some(p=>p.status==="APPROVED")}><Plus size={16}/> Salvar rascunho</button></form>{campaigns.map(c=><article className="campaign-card" key={c.id}><b>{c.title}</b><small>{c.channel} · {c.product.name} · {c.status}</small><p>{c.copy}</p></article>)}{!campaigns.length&&<Empty>Nenhuma campanha cadastrada</Empty>}</section>}
+ {active==="Aprovações"&&<section className="content-panel"><div className="content-heading"><ClipboardCheck/><div><h2>Central de aprovações</h2><p>Aprovação humana obrigatória; publicação automática desativada.</p></div></div>{campaigns.filter(c=>c.status==="DRAFT"||c.status==="IN_REVIEW").map(c=><article className="campaign-card" key={c.id}><b>{c.title}</b><small>{c.channel} · {c.product.name}</small><p>{c.copy}</p><div className="actions"><button className="approve" onClick={()=>decision(c.id,"APPROVED")}>Aprovar</button><button className="reject" onClick={()=>decision(c.id,"REJECTED")}>Rejeitar</button></div></article>)}{!campaigns.some(c=>c.status==="DRAFT"||c.status==="IN_REVIEW")&&<Empty>Nenhuma campanha aguardando decisão</Empty>}</section>}
+ {!["Visão geral","Produtos","Campanhas","Aprovações"].includes(active)&&<section className="content-panel"><div className="content-heading"><Icon/><div><h2>{active}</h2><p>Área preparada para integração em uma próxima etapa.</p></div></div><Empty>Este módulo ainda não grava dados. Integrações externas não estão conectadas.</Empty></section>}
+ <footer>OFERTAS TÓQUIO © 2026 · OPERAÇÃO COM SUPERVISÃO HUMANA</footer></main></div>;
 }
