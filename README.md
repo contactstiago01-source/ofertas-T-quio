@@ -3,7 +3,7 @@
 Plataforma de curadoria e gestão de ofertas de afiliados, com operação supervisionada e aprovação humana obrigatória.
 
 ## Estado atual
-A branch `desenvolvimento-ofertas-T-quio` contém a prévia visual e a primeira etapa da fundação segura. GitHub Pages é somente frontend estático: não autentica, não conecta ao banco e não deve receber credenciais ou dados pessoais.
+A branch `desenvolvimento-ofertas-T-quio` contém o painel operacional ligado à API: login administrativo, cadastro/listagem e fluxo de status de produtos, criação de campanhas e aprovação/rejeição humana. GitHub Pages continua sendo apenas uma publicação estática e não armazena dados. Para operar com banco real, use o Blueprint Render descrito em [Implantação de teste](docs/DEPLOYMENT_RENDER.md).
 
 ## Arquitetura
 - Frontend: React 18, TypeScript e Vite.
