@@ -1,29 +1,30 @@
-# Roadmap de implantação
+# Roadmap
 
-## Fase 1 — Fundação
-- [x] Estrutura monorepo, dashboard, API Fastify e schema Prisma.
-- [x] PostgreSQL via Docker Compose.
-- [x] Persistência de produtos e registro de aprovação na API (requer banco e migração).
-- [ ] Autenticação real e RBAC.
-- [ ] Migração inicial executada e validada em ambiente local.
+## Fase 1 — Fundação segura
+- [x] Modelo de usuários, papéis, sessões e auditoria.
+- [x] Login/logout com Argon2id e token de sessão armazenado somente como hash.
+- [x] Proteção ADMIN nas rotas atuais.
+- [x] Rate limit, Helmet, CORS allowlist e configuração validada.
+- [x] Módulo AES-256-GCM e teste unitário.
+- [x] Migration inicial versionada.
+- [ ] Executar migration e testes integrados com PostgreSQL.
+- [ ] Integrar login no frontend e testar fluxo completo.
+- [ ] Revisar CSRF, backup/restore e hospedagem segura.
 
-## Fase 2 — Inteligência de produtos
-- Conectores oficiais e importação CSV.
-- Normalização de preço, comissão, disponibilidade e reputação.
-- Score explicável e revisão humana.
+## Fase 2 — Produtos e curadoria
+CRUD, imagens, preços, comissões, disponibilidade, histórico, filtros, transições autorizadas, score explicável e importação CSV.
 
-## Fase 3 — Campanhas e aprovação
-- Geração assistida de conteúdo, biblioteca de criativos e trilha de aprovação.
+## Fase 3 — Campanhas
+CRUD, criativos, versões, preview, workflow de aprovação e bloqueio absoluto de publicação sem autorização humana.
 
-## Fase 4 — Publicação
-- Integrações oficiais, agendamento idempotente e logs.
-- Publicação sempre bloqueada até aprovação humana válida.
+## Fase 4 — Integrações oficiais
+Cofre de credenciais, rotação, mascaramento, conectores oficiais e testes reais. Estado conectado só após homologação.
 
-## Fase 5 — Métricas
-- Importação de relatórios, cliques, vendas e comissões confirmadas.
+## Fase 5 — Vendas e relatórios
+Importação manual/CSV, reconciliação, métricas verificáveis e separação entre comissão prevista, pendente e confirmada.
+
+## Fase 6 — Homologação
+Testes E2E, acessibilidade, observabilidade, backup/restauração, revisão de segurança e documentação operacional.
 
 ## Regras
-- Sem anúncios pagos no piloto.
-- Não realizar scraping que viole termos.
-- Não armazenar tokens em código ou logs.
-- Separar comissões estimadas de confirmadas.
+Sem anúncios pagos no piloto; sem scraping contrário aos termos; sem segredos em código/logs; sem publicação automática; sem dados fictícios; sem alteração de main/produção sem autorização.

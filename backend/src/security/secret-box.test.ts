@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import{decryptSecret,encryptSecret}from"./secret-box.js";
+test("AES-256-GCM cifra e decifra segredos",()=>{process.env.INTEGRATION_ENCRYPTION_KEY=Buffer.alloc(32,7).toString("base64");const result=encryptSecret("credential-test");assert.notEqual(result.ciphertext,"credential-test");assert.equal(decryptSecret(result),"credential-test");});

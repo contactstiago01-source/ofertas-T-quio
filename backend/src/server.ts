@@ -1,83 +1,27 @@
-import Fastify from "fastify";
-import cors from "@fastify/cors";
-import { PrismaClient, ProductStatus, ApprovalStatus, CampaignStatus } from "@prisma/client";
-import { z } from "zod";
-
-const prisma = new PrismaClient();
-const app = Fastify({ logger: true });
-const allowedOrigins = (process.env.FRONTEND_ORIGIN ?? "http://localhost:5173").split(",").map((v) => v.trim());
-
-await app.register(cors, {
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error("Origem não permitida pelo CORS"), false);
-  }
-});
-
-app.get("/health", async (_request, reply) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return { status: "ok", database: "connected", service: "ofertas-toquio-api" };
-  } catch {
-    return reply.code(503).send({ status: "degraded", database: "unavailable", service: "ofertas-toquio-api" });
-  }
-});
-
-app.get("/api/products", async () => ({
-  items: await prisma.product.findMany({ orderBy: { createdAt: "desc" } })
-}));
-
-const productSchema = z.object({
-  name: z.string().trim().min(2).max(160),
-  category: z.string().trim().min(2).max(80),
-  score: z.number().int().min(0).max(100).default(0),
-  sourceUrl: z.string().url().optional(),
-  affiliateUrl: z.string().url().optional(),
-  notes: z.string().max(2000).optional()
-});
-
-app.post("/api/products", async (request, reply) => {
-  const parsed = productSchema.safeParse(request.body);
-  if (!parsed.success) return reply.code(400).send({ error: "Dados inválidos", details: parsed.error.flatten() });
-  const item = await prisma.product.create({ data: { ...parsed.data, status: ProductStatus.DISCOVERED } });
-  return reply.code(201).send(item);
-});
-
-app.get("/api/campaigns", async () => ({
-  items: await prisma.campaign.findMany({
-    include: { product: true, approvals: true },
-    orderBy: { createdAt: "desc" }
-  })
-}));
-
-const approvalSchema = z.object({
-  decision: z.enum(["APPROVED", "REJECTED"]),
-  comment: z.string().trim().max(500).optional(),
-  decisionBy: z.string().trim().min(2).max(120).optional()
-});
-
-app.post<{ Params: { id: string } }>("/api/campaigns/:id/approval", async (request, reply) => {
-  const parsed = approvalSchema.safeParse(request.body);
-  if (!parsed.success) return reply.code(400).send({ error: "Decisão inválida", details: parsed.error.flatten() });
-  const campaign = await prisma.campaign.findUnique({ where: { id: request.params.id } });
-  if (!campaign) return reply.code(404).send({ error: "Campanha não encontrada" });
-  if (campaign.status === CampaignStatus.PUBLISHED) return reply.code(409).send({ error: "Campanha já publicada não pode ser alterada" });
-
-  const status = parsed.data.decision === "APPROVED" ? ApprovalStatus.APPROVED : ApprovalStatus.REJECTED;
-  const approval = await prisma.$transaction(async (tx) => {
-    const record = await tx.approval.create({
-      data: { campaignId: campaign.id, status, comment: parsed.data.comment, decisionBy: parsed.data.decisionBy, decidedAt: new Date() }
-    });
-    await tx.campaign.update({
-      where: { id: campaign.id },
-      data: { status: parsed.data.decision === "APPROVED" ? CampaignStatus.APPROVED : CampaignStatus.DRAFT }
-    });
-    return record;
-  });
-  return reply.code(201).send({ message: "Decisão registrada; publicação automática permanece desativada.", approval });
-});
-
-app.addHook("onClose", async () => { await prisma.$disconnect(); });
-const port = Number(process.env.PORT ?? 3333);
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT inválida");
-await app.listen({ port, host: "0.0.0.0" });
+import Fastify,{type FastifyReply,type FastifyRequest}from"fastify";
+import cors from"@fastify/cors";import cookie from"@fastify/cookie";import helmet from"@fastify/helmet";import rateLimit from"@fastify/rate-limit";
+import{Prisma,PrismaClient,ProductStatus,ApprovalStatus,CampaignStatus,UserRole}from"@prisma/client";
+import{createHash,randomBytes}from"node:crypto";import{z}from"zod";import{env,isProduction,allowedOrigins}from"./config/env.js";import{verifyPassword}from"./security/password.js";
+const prisma=new PrismaClient();const app=Fastify({logger:{redact:["req.headers.cookie","req.headers.authorization"]},bodyLimit:1024*1024});
+type AuthUser={id:string;email:string;role:UserRole};declare module"fastify"{interface FastifyRequest{authUser:AuthUser|null}}
+app.decorateRequest("authUser",null);await app.register(helmet);await app.register(cookie);
+await app.register(cors,{credentials:true,origin:(origin,cb)=>{if(!origin||allowedOrigins.includes(origin))return cb(null,true);return cb(new Error("Origem não permitida pelo CORS"),false);}});
+await app.register(rateLimit,{max:120,timeWindow:"1 minute"});
+const COOKIE="ofertas_session";const ttl=env.SESSION_TTL_HOURS*3600000;const tokenHash=(v:string)=>createHash("sha256").update(v).digest("hex");
+async function authenticate(req:FastifyRequest,reply:FastifyReply){const token=req.cookies[COOKIE];if(!token)return reply.code(401).send({error:"Autenticação necessária"});const session=await prisma.session.findUnique({where:{tokenHash:tokenHash(token)},include:{user:true}});if(!session||!session.user.active||session.expiresAt<=new Date()){if(session)await prisma.session.delete({where:{id:session.id}}).catch(()=>undefined);reply.clearCookie(COOKIE,{path:"/"});return reply.code(401).send({error:"Sessão inválida ou expirada"});}req.authUser={id:session.user.id,email:session.user.email,role:session.user.role};}
+async function requireAdmin(req:FastifyRequest,reply:FastifyReply){await authenticate(req,reply);if(reply.sent)return;if(req.authUser?.role!==UserRole.ADMIN)return reply.code(403).send({error:"Acesso restrito ao administrador"});}
+async function audit(actorId:string,action:string,resource:string,resourceId?:string){await prisma.auditLog.create({data:{actorId,action,resource,resourceId}});}
+app.get("/health",async()=>({status:"ok",service:"ofertas-toquio-api"}));
+app.get("/ready",async(_req,reply)=>{try{await prisma.$queryRaw`SELECT 1`;return{status:"ready",database:"connected"};}catch{return reply.code(503).send({status:"not_ready",database:"unavailable"});}});
+const loginSchema=z.object({email:z.string().email().max(254),password:z.string().min(1).max(200)});
+app.post("/api/auth/login",{config:{rateLimit:{max:5,timeWindow:"15 minutes"}}},async(req,reply)=>{const p=loginSchema.safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Credenciais inválidas"});const email=p.data.email.toLowerCase().trim();const user=await prisma.user.findUnique({where:{email}});if(!user||!user.active||!(await verifyPassword(user.passwordHash,p.data.password)))return reply.code(401).send({error:"E-mail ou senha inválidos"});const token=randomBytes(32).toString("base64url");const expiresAt=new Date(Date.now()+ttl);await prisma.session.create({data:{tokenHash:tokenHash(token),userId:user.id,expiresAt}});reply.setCookie(COOKIE,token,{httpOnly:true,secure:isProduction,sameSite:"strict",path:"/",expires:expiresAt});await audit(user.id,"AUTH_LOGIN","SESSION");return{user:{id:user.id,email:user.email,role:user.role},expiresAt};});
+app.post("/api/auth/logout",{preHandler:authenticate},async(req,reply)=>{const token=req.cookies[COOKIE];if(token)await prisma.session.deleteMany({where:{tokenHash:tokenHash(token)}});if(req.authUser)await audit(req.authUser.id,"AUTH_LOGOUT","SESSION");reply.clearCookie(COOKIE,{httpOnly:true,secure:isProduction,sameSite:"strict",path:"/"});return reply.code(204).send();});
+app.get("/api/auth/me",{preHandler:requireAdmin},async req=>({user:req.authUser}));
+const productSchema=z.object({name:z.string().trim().min(2).max(160),category:z.string().trim().min(2).max(80),score:z.number().int().min(0).max(100).default(0),sourceUrl:z.string().url().optional(),affiliateUrl:z.string().url().optional(),notes:z.string().max(2000).optional()});
+app.get("/api/products",{preHandler:requireAdmin},async()=>({items:await prisma.product.findMany({orderBy:{createdAt:"desc"}})}));
+app.post("/api/products",{preHandler:requireAdmin},async(req,reply)=>{const p=productSchema.safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Dados inválidos",details:p.error.flatten()});const item=await prisma.product.create({data:{...p.data,status:ProductStatus.DISCOVERED}});await audit(req.authUser!.id,"PRODUCT_CREATED","PRODUCT",item.id);return reply.code(201).send(item);});
+app.get("/api/campaigns",{preHandler:requireAdmin},async()=>({items:await prisma.campaign.findMany({include:{product:true,approvals:true},orderBy:{createdAt:"desc"}})}));
+const approvalSchema=z.object({decision:z.enum(["APPROVED","REJECTED"]),comment:z.string().trim().max(500).optional()});
+app.post<{Params:{id:string}}>("/api/campaigns/:id/approval",{preHandler:requireAdmin},async(req,reply)=>{const p=approvalSchema.safeParse(req.body);if(!p.success)return reply.code(400).send({error:"Decisão inválida",details:p.error.flatten()});const campaign=await prisma.campaign.findUnique({where:{id:req.params.id}});if(!campaign)return reply.code(404).send({error:"Campanha não encontrada"});if(campaign.status===CampaignStatus.PUBLISHED)return reply.code(409).send({error:"Campanha publicada não pode ser alterada"});const status=p.data.decision==="APPROVED"?ApprovalStatus.APPROVED:ApprovalStatus.REJECTED;const approval=await prisma.$transaction(async tx=>{const record=await tx.approval.create({data:{campaignId:campaign.id,status,comment:p.data.comment,decisionBy:req.authUser!.email,decidedAt:new Date()}});await tx.campaign.update({where:{id:campaign.id},data:{status:p.data.decision==="APPROVED"?CampaignStatus.APPROVED:CampaignStatus.DRAFT}});await tx.auditLog.create({data:{actorId:req.authUser!.id,action:`CAMPAIGN_${p.data.decision}`,resource:"CAMPAIGN",resourceId:campaign.id}});return record;});return reply.code(201).send({message:"Decisão registrada. Publicação automática permanece desativada.",approval});});
+app.setErrorHandler((error,req,reply)=>{req.log.error({err:error},"Falha na requisição");if(error instanceof Prisma.PrismaClientKnownRequestError)return reply.code(409).send({error:"Conflito ao processar os dados"});return reply.code(500).send({error:"Erro interno. Consulte o identificador da requisição com o suporte."});});
+app.addHook("onClose",async()=>{await prisma.$disconnect();});await app.listen({port:env.PORT,host:"0.0.0.0"});

@@ -1,43 +1,55 @@
 # Ofertas Tóquio
 
-Plataforma em evolução para pesquisa, curadoria, gestão de ofertas e marketing de afiliados, com supervisão humana obrigatória.
+Plataforma de curadoria e gestão de ofertas de afiliados, com operação supervisionada e aprovação humana obrigatória.
 
-## Prévia pública para conferência
+## Estado atual
+A branch `desenvolvimento-ofertas-T-quio` contém a prévia visual e a primeira etapa da fundação segura. GitHub Pages é somente frontend estático: não autentica, não conecta ao banco e não deve receber credenciais ou dados pessoais.
 
-A interface está sendo publicada pela branch `desenvolvimento-ofertas-T-quio` no GitHub Pages:
-
-- URL prevista: https://contactstiago01-source.github.io/ofertas-T-quio/
-
-Esta prévia é somente visual. Não contém autenticação, não conecta ao banco, não recebe credenciais e não executa operações comerciais. Não informe tokens, senhas ou dados pessoais nesta página.
-
-## Stack atual
-
+## Arquitetura
 - Frontend: React 18, TypeScript e Vite.
-- API: Node.js, Fastify, Zod e Prisma.
-- Banco: PostgreSQL.
+- API: Node.js 22+, TypeScript, Fastify 5, Zod e Prisma.
+- Banco: PostgreSQL 16.
+- Segurança: Argon2id, sessões opacas persistidas por hash, cookie HttpOnly, rate limit, Helmet, CORS allowlist e auditoria.
+- Segredos: módulo AES-256-GCM preparado; endpoints de gestão de credenciais ainda não habilitados.
 - Ambiente local: Docker Compose.
 
-## Execução local no Windows 11
+## Windows 11
+1. Instale Node.js 22+, Docker Desktop e Git.
+2. Clone o repositório; na raiz, copie `.env.example` para `.env`.
+3. Execute `docker compose up -d db`.
+4. Na pasta `backend`: `npm install`, `npm run prisma:generate`, `npm run prisma:deploy`, `npm run build`, `npm run dev`.
+5. Em outro terminal, na pasta `frontend`: `npm install`, `npm run dev`.
+6. Acesse `http://localhost:5173`; API em `http://localhost:3333`.
 
-1. Instale Node.js LTS e Docker Desktop.
-2. Abra o PowerShell na pasta do projeto.
-3. Crie seu arquivo privado de ambiente: `Copy-Item .env.example .env`.
-4. Inicie o PostgreSQL: `docker compose up -d db`.
-5. No terminal, entre em `backend`, instale dependências com `npm install`, valide o Prisma com `npm run prisma:validate`, gere o cliente com `npm run prisma:generate`, execute a migração com `npm run prisma:migrate -- --name init` e inicie com `npm run dev`.
-6. Em outro terminal, entre em `frontend`, execute `npm install` e `npm run dev`.
-7. Acesse `http://localhost:5173`.
+## Primeiro administrador
+Após aplicar a migration, no PowerShell dentro de `backend`:
+```powershell
+$env:ADMIN_EMAIL = "seu-email"
+$secure = Read-Host "Senha forte (mínimo 14 caracteres)" -AsSecureString
+$env:ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+npm run admin:create
+Remove-Item Env:ADMIN_PASSWORD
+Remove-Item Env:ADMIN_EMAIL
+```
+Não existe senha padrão. O comando não altera contas existentes. Nunca versione `.env`.
 
-## Limitações conhecidas
+## Endpoints nesta etapa
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+- `GET/POST /api/products` (ADMIN).
+- `GET /api/campaigns` e `POST /api/campaigns/:id/approval` (ADMIN).
+- `GET /health`; `GET /ready` (verifica PostgreSQL).
 
-- Login administrativo e RBAC ainda precisam ser implementados antes de conectar dados reais.
-- A API atual não deve ser exposta publicamente até receber autenticação, autorização, rate limiting e auditoria.
-- Integrações com marketplaces e redes sociais dependem de documentação oficial, credenciais e homologação.
-- Não há publicação automática. Cada campanha dependerá de aprovação humana.
-- Vendas, cliques e comissões somente serão exibidos quando importados de fontes verificáveis ou registrados manualmente.
-- A prévia pública não é ambiente de produção.
+## Validação
+Em `backend`: `npm run prisma:validate`, `npm run prisma:generate`, `npm run typecheck`, `npm test`, `npm run build`.
+Em `frontend`: `npm install`, `npm run build`.
+O workflow CI executa essas verificações. Nenhuma integração externa é considerada funcional sem teste real.
 
-## Segurança
+## Limitações atuais
+- A API não deve ser exposta publicamente antes de HTTPS, gestão de segredos, backup/restauração, monitoramento e revisão de segurança.
+- Os papéis existem no schema, mas somente ADMIN tem rotas habilitadas nesta fase.
+- AES-256-GCM e teste unitário existem; endpoints para gerenciar credenciais não.
+- Marketplaces e redes sociais dependem de documentação oficial, autorização, credenciais e homologação.
+- Sem publicação automática e sem métricas fictícias.
+- A migration é a primeira migration versionada; aplique em banco vazio de desenvolvimento/homologação. Se houver banco pré-existente, faça backup e reconciliação antes de migrar.
 
-- Nunca versione `.env`, tokens, senhas ou chaves privadas.
-- Use somente `.env.example` para documentar nomes de variáveis.
-- Segredos de provedores deverão ser criptografados no backend com chave externa ao banco e ao repositório.
+Documentação: [Arquitetura](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Marca](docs/BRAND.md)
