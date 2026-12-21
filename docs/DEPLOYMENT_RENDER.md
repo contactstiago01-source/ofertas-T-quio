@@ -1,51 +1,50 @@
-# Implantação de teste no Render
+# Implantação de teste na Discloud
 
-Este projeto precisa de três recursos para funcionar com dados persistentes: painel web, API e PostgreSQL. O GitHub Pages publica somente os arquivos do frontend; ele não executa o backend nem hospeda o banco.
+O projeto usa três partes: painel web (GitHub Pages), API Node.js (Discloud) e banco PostgreSQL (Discloud). O painel estático não executa o backend nem guarda os dados.
 
-## Criar os três recursos
+## 1. Variáveis privadas da aplicação
 
-1. Entre no [Render Dashboard](https://dashboard.render.com/).
-2. Abra **Blueprints** e escolha **New Blueprint Instance**.
-3. Conecte o repositório \`contactstiago01-source/ofertas-T-quio\`.
-4. Selecione a branch \`desenvolvimento-ofertas-T-quio\`.
-5. O Render lerá o arquivo \`render.yaml\` e mostrará os recursos:
-   - \`ofertas-toquio-db\` — PostgreSQL;
-   - \`ofertas-toquio-api\` — API Fastify;
-   - \`ofertas-toquio-painel\` — painel React.
-6. Confira os nomes e variáveis e escolha **Apply** para iniciar a criação.
+No painel Discloud, abra a aplicação `ofertas-toquio-aappi` e cadastre estas variáveis em **Variáveis**:
 
-O Blueprint usa o plano gratuito para permitir o primeiro teste. **Atenção:** o PostgreSQL gratuito do Render expira após 30 dias. Não use esse banco para guardar dados importantes ou operar continuamente. Antes disso, faça upgrade para um banco pago ou exporte os dados e migre para uma instância persistente. Serviços web gratuitos também podem dormir após período sem uso e demorar para responder na primeira chamada.
+| Nome | Valor |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | `8080` |
+| `DATABASE_URL` | URL completa de conexão privada do PostgreSQL |
+| `FRONTEND_ORIGIN` | `https://contactstiago01-source.github.io` |
+| `ADMIN_EMAIL` | Seu e-mail administrativo (temporário no primeiro início) |
+| `ADMIN_PASSWORD` | Senha forte com pelo menos 14 caracteres (temporária no primeiro início) |
 
-## Criar o primeiro administrador
+Não envie a senha do banco nem a senha administrativa ao GitHub ou ao chat. Insira-as somente nos campos privados da Discloud. Se uma senha já foi compartilhada, troque-a antes de usar.
 
-Depois que a API terminar o deploy:
+## 2. Enviar e iniciar a aplicação
 
-1. No Render, abra o serviço \`ofertas-toquio-api\`.
-2. Entre em **Shell**.
-3. Execute o comando abaixo, substituindo os dois valores. Use uma senha forte com pelo menos 14 caracteres:
+1. Confirme que o serviço PostgreSQL está ativo.
+2. No serviço da API, confirme o subdomínio `ofertas-toquio-aappi`.
+3. Envie o ZIP do projeto com `discloud.config` na raiz, ou use o método de deploy disponível no painel.
+4. O arquivo `discloud.config` instala dependências, gera o Prisma Client e compila o backend.
+5. No início, o comando de inicialização aplica as migrations no banco e cria o primeiro administrador se as duas variáveis temporárias de administrador estiverem definidas.
+6. Acompanhe os logs. O servidor precisa iniciar na porta `8080`.
 
-\`\`\`bash
-cd backend
-ADMIN_EMAIL="seu-email" ADMIN_PASSWORD="SUA-SENHA-FORTE" npm run admin:create
-\`\`\`
+Depois que o primeiro início terminar e o administrador tiver sido criado, remova `ADMIN_PASSWORD` e `ADMIN_EMAIL` das variáveis da aplicação e reinicie/reconstrua o serviço. A conta criada permanece no banco.
 
-Não envie a senha pelo GitHub, não a coloque em arquivos do projeto e não a compartilhe no chat. O comando cria o primeiro administrador e não substitui uma conta já existente.
+## 3. Testar API e banco
 
-## Teste de funcionamento
+- API: https://ofertas-toquio-aappi.discloud.app/health — esperado: `{"status":"ok","service":"ofertas-toquio-api"}`.
+- Banco: https://ofertas-toquio-aappi.discloud.app/ready — esperado: `{"status":"ready","database":"connected"}`.
 
-- API: abra \`https://ofertas-toquio-api.onrender.com/health\`. Deve retornar status \`ok\`.
-- Banco: abra \`https://ofertas-toquio-api.onrender.com/ready\`. Deve retornar \`ready\` e \`database: connected\`.
-- Painel: abra \`https://ofertas-toquio-painel.onrender.com\` e entre com o administrador criado.
-- Cadastre um produto, altere seu status para **Aprovado**, crie uma campanha e teste aprovar/rejeitar.
-- Atualize a página e entre novamente para confirmar que os registros continuam no banco.
+Se `/health` funcionar e `/ready` retornar erro 503, a API iniciou, mas não conseguiu conectar ao PostgreSQL. Confira a URL privada, host, usuário, senha, nome do banco e acesso de rede privada no painel.
 
-## Limites desta etapa
+## 4. Abrir o painel
 
-- A implantação é uma homologação inicial, não produção.
-- A publicação automática em Instagram, TikTok e Facebook permanece desativada.
-- Marketplaces e APIs externas ainda não estão conectados.
-- Vendas, comissões, relatórios, integrações e atividades ainda não possuem telas operacionais completas.
-- Não armazene dados pessoais desnecessários nem credenciais de afiliados nesta etapa.
-- Antes de produção: banco pago com backup, domínio próprio, monitoramento, política de retenção, revisão de segurança e teste de restauração.
+O workflow de GitHub Pages compila o frontend com a URL pública da API. Após a execução de publicação concluir, acesse:
 
-Documentação oficial: [Render Blueprints](https://render.com/docs/blueprint-spec), [PostgreSQL no Render](https://render.com/docs/databases) e [serviços web](https://render.com/docs/web-services).
+https://contactstiago01-source.github.io/ofertas-T-quio/
+
+Entre com o e-mail e a senha administrativa criados no primeiro início. Cadastre um produto, altere o status para **Aprovado**, crie uma campanha e teste aprovar/rejeitar. Atualize a página para confirmar que os dados persistem no PostgreSQL.
+
+## 5. Limites desta etapa
+
+Esta é uma homologação inicial, não produção. A publicação automática em Instagram, TikTok e Facebook permanece desativada. Marketplaces, redes sociais e APIs externas ainda não estão conectados. Vendas/comissões, relatórios e módulos de integração ainda não estão completos.
+
+Antes de produção: backup e teste de restauração, monitoramento, revisão de segurança, política de retenção e validação das integrações oficiais.
