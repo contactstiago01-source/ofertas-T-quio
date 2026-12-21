@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ofertas-toquio-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ofertas_toquio
+    ports:
+      - "5432:5432"
+    volumes:
+      - ofertas_toquio_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ofertas_toquio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  ofertas_toquio_data:
