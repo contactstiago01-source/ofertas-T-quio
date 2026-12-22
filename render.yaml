@@ -27,6 +27,10 @@ services:
         value: https://ofertas-toquio-painel.onrender.com
       - key: SESSION_TTL_HOURS
         value: "12"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
 
   - type: web
     name: ofertas-toquio-painel
