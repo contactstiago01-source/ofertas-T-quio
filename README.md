@@ -36,9 +36,16 @@ Configure `ADMIN_EMAIL` e `ADMIN_PASSWORD` como variáveis secretas no serviço 
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
 - `GET/POST /api/products` e `PATCH /api/products/:id/status`.
 - `GET/POST /api/campaigns` e `POST /api/campaigns/:id/approval`.
+- `GET /api/approvals`: histórico de decisões.
+- `GET/POST /api/social-accounts` e `PATCH /api/social-accounts/:id`.
+- `GET/POST /api/integrations` e `POST /api/integrations/:id/test`.
+- `GET/POST /api/sales`, `PATCH /api/sales/:id/confirm` e `DELETE /api/sales/:id`.
+- `GET /api/reports`: indicadores e consolidação de comissões.
+- `GET /api/audit-logs`: trilha administrativa.
+- `GET/PUT /api/settings`: preferências do sistema.
 
 ## Estado e limites
 
-A homologação inclui login, cadastro/listagem e status de produtos, criação de campanhas, aprovação/rejeição humana e auditoria. A publicação automática permanece desativada. Marketplaces, redes sociais, integrações externas, vendas/comissões e relatórios ainda não estão completos.
+A homologação inclui login, catálogo, campanhas, histórico de aprovações, cadastro de contas sociais, cofre de credenciais com teste para Meta Graph API e TikTok, vendas manuais, conciliação, relatórios, auditoria e configurações. A publicação automática permanece desativada. A importação automática de vendas e integrações de marketplaces ainda exigem conectores específicos.
 
 O plano gratuito é apenas para teste: o PostgreSQL expira após 30 dias e o serviço web pode dormir após 15 minutos sem tráfego. Faça upgrade ou exporte os dados antes do vencimento.
