@@ -11,7 +11,7 @@ services:
     plan: free
     branch: desenvolvimento-ofertas-T-quio
     buildCommand: cd backend && npm install --include=dev && npm run prisma:generate && npm run build
-    startCommand: cd backend && npm run prisma:deploy && if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then npm run admin:create; fi && npm start
+    startCommand: cd backend && npm run prisma:deploy && npm run admin:sync && npm start
     healthCheckPath: /ready
     autoDeployTrigger: checksPass
     envVars:
