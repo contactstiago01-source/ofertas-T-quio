@@ -29,17 +29,37 @@ Cadastre-as somente nos campos privados do Render. O comando de inicialização 
 
 O endereço final do painel e da API também aparece no Dashboard do Render. O endpoint `/ready` deve retornar `{"status":"ready","database":"connected"}`.
 
-## 4. O que já funciona nesta etapa
+## 4. Variável necessária para o cofre de credenciais
 
-- Login administrativo e sessão segura.
-- Cadastro, listagem e alteração de status dos produtos.
-- Criação de campanhas vinculadas a produtos aprovados.
-- Aprovação/rejeição humana de campanhas.
-- Registro de auditoria e verificação de conexão com PostgreSQL.
+Antes de salvar tokens de redes sociais, configure no serviço **ofertas-toquio-api** a variável secreta:
 
-A publicação automática em redes sociais permanece desativada. Integrações com marketplaces, vendas/comissões, relatórios e outros módulos ainda precisam ser implementados; não são funcionalidades concluídas.
+- `INTEGRATION_ENCRYPTION_KEY`: chave de 32 bytes em Base64.
 
-## 5. Atenção ao período gratuito
+Gere uma chave localmente com Node.js:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Copie o resultado diretamente para **Render → ofertas-toquio-api → Environment → Add Environment Variable**. Não envie a chave pelo chat, não a coloque no GitHub e não a compartilhe. Mantenha a mesma chave em todos os deploys: trocar ou perder a chave impede a leitura dos tokens já criptografados.
+
+O teste automático de conexão desta versão atende Meta Graph API e TikTok. Outros provedores precisam de conectores próprios e não devem ser marcados como conectados sem validação.
+
+## 5. Funcionalidades operacionais implementadas
+
+- Login administrativo, sessão segura e autorização das rotas.
+- Produtos, status e vínculo com plataformas afiliadas habilitadas.
+- Campanhas e decisões de aprovação/rejeição com histórico.
+- Cadastro de contas sociais e controle de ativação condicionado à conexão validada.
+- Cofre de credenciais cifradas e teste real para Meta Graph API e TikTok.
+- Registro manual de vendas, identificação externa única e conciliação de comissão.
+- Relatórios com filtro por período e exportação CSV.
+- Histórico das últimas 250 atividades administrativas.
+- Preferências gerais persistidas no PostgreSQL.
+
+A publicação em redes sociais continua manual e depende das permissões e credenciais oficiais. O registro manual de vendas não equivale à importação automática de pedidos de marketplaces. Não há dados comerciais inventados.
+
+## 6. Atenção ao período gratuito
 
 O PostgreSQL gratuito do Render expira após 30 dias. Depois disso, o banco fica inacessível; há mais 14 dias para fazer upgrade antes da exclusão. Exporte os dados ou escolha um plano pago antes do vencimento. O serviço web gratuito também pode dormir após 15 minutos sem tráfego e demora cerca de um minuto para acordar.
 
