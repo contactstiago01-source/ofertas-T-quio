@@ -174,12 +174,32 @@ model PublicationLog {
 
 model Sale {
   id                   String   @id @default(cuid())
-  platformOrderId      String?
+  platformOrderId      String?  @unique
   productName          String
+  platformName         String?
   grossCommissionCents Int
   confirmed            Boolean  @default(false)
   occurredAt           DateTime
   createdAt            DateTime @default(now())
 
   @@index([occurredAt, confirmed])
+}
+
+model SocialAccount {
+  id          String   @id @default(cuid())
+  provider    String
+  accountName String
+  accountId   String?
+  profileUrl  String?
+  enabled     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([provider, enabled])
+}
+
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }
