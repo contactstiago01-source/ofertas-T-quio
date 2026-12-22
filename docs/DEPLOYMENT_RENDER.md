@@ -1,50 +1,46 @@
-# Implantação de teste na Discloud
+# Implantação do Ofertas Tóquio no Render
 
-O projeto usa três partes: painel web (GitHub Pages), API Node.js (Discloud) e banco PostgreSQL (Discloud). O painel estático não executa o backend nem guarda os dados.
+O arquivo `render.yaml` configura três recursos: API Node.js, painel estático e PostgreSQL. O Blueprint cria os serviços e conecta a API ao banco por uma variável privada. Use a branch `desenvolvimento-ofertas-T-quio`; a branch `main` permanece preservada.
 
-## 1. Variáveis privadas da aplicação
+## 1. Criar os serviços pelo Blueprint
 
-No painel Discloud, abra a aplicação `ofertas-toquio-aappi` e cadastre estas variáveis em **Variáveis**:
+1. Entre em https://dashboard.render.com/ e conecte sua conta GitHub.
+2. Clique em **New** → **Blueprint**.
+3. Selecione o repositório `contactstiago01-source/ofertas-T-quio`.
+4. Escolha a branch `desenvolvimento-ofertas-T-quio`.
+5. O Render vai ler o arquivo `render.yaml` e mostrar os recursos: `ofertas-toquio-db`, `ofertas-toquio-api` e `ofertas-toquio-painel`.
+6. Escolha o plano gratuito para o teste e confirme a criação.
 
-| Nome | Valor |
-|---|---|
-| `NODE_ENV` | `production` |
-| `PORT` | `8080` |
-| `DATABASE_URL` | URL completa de conexão privada do PostgreSQL |
-| `FRONTEND_ORIGIN` | `https://contactstiago01-source.github.io` |
-| `ADMIN_EMAIL` | Seu e-mail administrativo (temporário no primeiro início) |
-| `ADMIN_PASSWORD` | Senha forte com pelo menos 14 caracteres (temporária no primeiro início) |
+Não crie um banco manualmente antes do Blueprint: o arquivo já declara o PostgreSQL e a conexão privada `DATABASE_URL`.
 
-Não envie a senha do banco nem a senha administrativa ao GitHub ou ao chat. Insira-as somente nos campos privados da Discloud. Se uma senha já foi compartilhada, troque-a antes de usar.
+## 2. Primeiro administrador
 
-## 2. Enviar e iniciar a aplicação
+Na criação do Blueprint, o serviço da API pode solicitar duas variáveis secretas:
+- `ADMIN_EMAIL`: e-mail que será usado para entrar no painel.
+- `ADMIN_PASSWORD`: senha forte com pelo menos 14 caracteres.
 
-1. Confirme que o serviço PostgreSQL está ativo.
-2. No serviço da API, confirme o subdomínio `ofertas-toquio-aappi`.
-3. Envie o ZIP do projeto com `discloud.config` na raiz, ou use o método de deploy disponível no painel.
-4. O arquivo `discloud.config` instala dependências, gera o Prisma Client e compila o backend.
-5. No início, o comando de inicialização aplica as migrations no banco e cria o primeiro administrador se as duas variáveis temporárias de administrador estiverem definidas.
-6. Acompanhe os logs. O servidor precisa iniciar na porta `8080`.
+Cadastre-as somente nos campos privados do Render. O comando de inicialização aplica as migrations e cria a conta ADMIN se ela ainda não existir. Após confirmar nos logs a mensagem de administrador criado (ou já existente), remova `ADMIN_EMAIL` e `ADMIN_PASSWORD` das variáveis do serviço e faça um novo deploy. A conta fica gravada no PostgreSQL.
 
-Depois que o primeiro início terminar e o administrador tiver sido criado, remova `ADMIN_PASSWORD` e `ADMIN_EMAIL` das variáveis da aplicação e reinicie/reconstrua o serviço. A conta criada permanece no banco.
+## 3. Endereços de teste
 
-## 3. Testar API e banco
+- API: `https://ofertas-toquio-api.onrender.com/health`
+- Banco: `https://ofertas-toquio-api.onrender.com/ready`
+- Painel: `https://ofertas-toquio-painel.onrender.com`
 
-- API: https://ofertas-toquio-aappi.discloud.app/health — esperado: `{"status":"ok","service":"ofertas-toquio-api"}`.
-- Banco: https://ofertas-toquio-aappi.discloud.app/ready — esperado: `{"status":"ready","database":"connected"}`.
+O endereço final do painel e da API também aparece no Dashboard do Render. O endpoint `/ready` deve retornar `{"status":"ready","database":"connected"}`.
 
-Se `/health` funcionar e `/ready` retornar erro 503, a API iniciou, mas não conseguiu conectar ao PostgreSQL. Confira a URL privada, host, usuário, senha, nome do banco e acesso de rede privada no painel.
+## 4. O que já funciona nesta etapa
 
-## 4. Abrir o painel
+- Login administrativo e sessão segura.
+- Cadastro, listagem e alteração de status dos produtos.
+- Criação de campanhas vinculadas a produtos aprovados.
+- Aprovação/rejeição humana de campanhas.
+- Registro de auditoria e verificação de conexão com PostgreSQL.
 
-O workflow de GitHub Pages compila o frontend com a URL pública da API. Após a execução de publicação concluir, acesse:
+A publicação automática em redes sociais permanece desativada. Integrações com marketplaces, vendas/comissões, relatórios e outros módulos ainda precisam ser implementados; não são funcionalidades concluídas.
 
-https://contactstiago01-source.github.io/ofertas-T-quio/
+## 5. Atenção ao período gratuito
 
-Entre com o e-mail e a senha administrativa criados no primeiro início. Cadastre um produto, altere o status para **Aprovado**, crie uma campanha e teste aprovar/rejeitar. Atualize a página para confirmar que os dados persistem no PostgreSQL.
+O PostgreSQL gratuito do Render expira após 30 dias. Depois disso, o banco fica inacessível; há mais 14 dias para fazer upgrade antes da exclusão. Exporte os dados ou escolha um plano pago antes do vencimento. O serviço web gratuito também pode dormir após 15 minutos sem tráfego e demora cerca de um minuto para acordar.
 
-## 5. Limites desta etapa
-
-Esta é uma homologação inicial, não produção. A publicação automática em Instagram, TikTok e Facebook permanece desativada. Marketplaces, redes sociais e APIs externas ainda não estão conectados. Vendas/comissões, relatórios e módulos de integração ainda não estão completos.
-
-Antes de produção: backup e teste de restauração, monitoramento, revisão de segurança, política de retenção e validação das integrações oficiais.
+Não use o ambiente gratuito como produção nem armazene dados importantes sem cópia de segurança.
